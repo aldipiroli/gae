@@ -60,7 +60,7 @@ class TrainerBase:
         return ExperimentLogger(self.cfg)
 
     def save_checkpoint(self):
-        self.ckpt_manager.save(self.policy, self.optimizer, self.epoch, self.total_iters_train)
+        self.ckpt_manager.save(self.policy, self.optimizer_policy, self.epoch, self.total_iters_train)
 
     def load_latest_checkpoint(self, ckpt_dir):
         state = self.ckpt_manager.load_latest_ckpt(ckpt_dir, self.policy, self.optimizer)
