@@ -1,0 +1,4 @@
+_target_: gae.engine.envirements.inverted_pendulum.InvertedPendulum
+state_size: 4
+action_size: 2
+random_seed: ${optim.random_seed}

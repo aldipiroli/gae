@@ -1,0 +1,2 @@
+_target_: gae.losses.mse_loss.MSELoss
+weights: 1
