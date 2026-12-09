@@ -1,0 +1,5 @@
+_target_: gae.engine.envirements.half_cheetah.HalfCheetah
+state_size: 17
+action_size: 6
+reward_size: 1
+random_seed: ${optim.random_seed}

@@ -1,6 +1,6 @@
 defaults:
   - artifacts: default
-  - environments: inverted_pendulum
+  - environments: half_cheetah
   - models@policy: base_policy
   - models@estimator: estimator
   - metrics: default

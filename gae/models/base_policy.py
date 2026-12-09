@@ -23,7 +23,7 @@ class BasePolicy(BaseModel):
         return actions
 
     def sample_action(self, mean, std):
-        return torch.distributions.Normal(mean, torch.exp(std)).sample()
+        return torch.distributions.Normal(mean, torch.exp(std)).sample((self.cfg.action_size,))
 
     def evaluate_prob(self, mean, std, action):
         dist = torch.distributions.Normal(mean, torch.exp(std))

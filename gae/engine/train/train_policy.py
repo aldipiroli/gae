@@ -1,4 +1,5 @@
 import torch
+from tqdm import tqdm
 
 from gae.engine.train.trainer_base import TrainerBase
 from gae.utils.ml import to_device
@@ -8,7 +9,10 @@ class TrainPolicy(TrainerBase):
     def train(self):
         self.logger.info("Started training..")
         start_epoch = self.epoch
-        for epoch in range(start_epoch, self.cfg.optim.epochs):
+        total_epochs = self.cfg.optim.epochs
+        for epoch in tqdm(
+            range(start_epoch, total_epochs), desc="Training", unit="epoch", initial=start_epoch, total=total_epochs
+        ):
             self.epoch = epoch
             all_trajectories = self.run_policy()
             self.fit_estimate(all_trajectories)
@@ -48,7 +52,7 @@ class TrainPolicy(TrainerBase):
     def run_policy(self):
         self.policy.eval()
         all_trajectories = []
-        for _ in range(self.cfg.optim.N):
+        for _ in tqdm(range(self.cfg.optim.N), desc="Rollouts", unit="episode", leave=False):
             trajectory = {"state": [], "next_state": [], "output": [], "action": [], "reward": []}
             state = self.env.reset()
             done = False
