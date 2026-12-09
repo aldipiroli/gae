@@ -131,14 +131,11 @@ class TrainPolicy(TrainerBase):
         self.optimizer_policy.step()
 
     def compute_rollout_stats(self, all_trajectories):
-        states_visited = 0
-        total_reward = 0
-        for trajectory in all_trajectories:
-            states_visited += len(trajectory["state"])
-            total_reward += sum(trajectory["reward"])
-        rollout_stats = {
-            "states_visited": states_visited / len(all_trajectories),
-            "avg_reward": total_reward / len(all_trajectories),
-        }
-        self.exp_logger.write_dict(rollout_stats, self.epoch, prefix="rollout_stats")
-        self.logger.info(f"epoch: {self.epoch}, rollout_stats {rollout_stats}")
+        episode_rewards = torch.stack([sum(t["reward"]) for t in all_trajectories])
+
+        self.metrics.reset()
+        self.metrics.update(episode_rewards)
+        results = self.metrics.compute()
+        self.metrics.print_metrics()
+        self.ckpt_manager.is_best_ckpt(results[self.metrics.main_metric])
+        self.exp_logger.write_float(episode_rewards.mean().item(), self.epoch, name="avg_reward")

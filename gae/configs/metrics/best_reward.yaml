@@ -1,0 +1,2 @@
+_target_: gae.engine.metrics.best_reward.BestReward
+higher_is_better: true
