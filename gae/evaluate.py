@@ -15,13 +15,13 @@ def evaluate(args):
 
     try:
         trainer.env.record_video(cfg.artifacts.folders.img)
-        trainer.model.eval()
+        trainer.policy.eval()
         with torch.no_grad():
             state = trainer.env.reset()
             done = False
             while not done:
-                output = trainer.model(trainer.prepare_state(state))
-                action = trainer.model.sample_action(output[:, 0], output[:, 1])
+                output = trainer.policy(trainer.prepare_state(state))
+                action = trainer.policy.sample_action(output[:, 0], output[:, 1])
                 state, _, done = trainer.env.step(trainer.prepare_action(action), only_terminated=True)
     finally:
         trainer.env.close()
