@@ -132,8 +132,13 @@ class TrainPolicy(TrainerBase):
 
     def compute_rollout_stats(self, all_trajectories):
         states_visited = 0
+        total_reward = 0
         for trajectory in all_trajectories:
             states_visited += len(trajectory["state"])
-        rollout_stats = {"states_visited": states_visited / len(all_trajectories)}
+            total_reward += sum(trajectory["reward"])
+        rollout_stats = {
+            "states_visited": states_visited / len(all_trajectories),
+            "avg_reward": total_reward / len(all_trajectories),
+        }
         self.exp_logger.write_dict(rollout_stats, self.epoch, prefix="rollout_stats")
-        print("rollout_stats", rollout_stats)
+        self.logger.info(f"epoch: {self.epoch}, rollout_stats {rollout_stats}")

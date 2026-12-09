@@ -1,4 +1,5 @@
 import gymnasium as gym
+from gymnasium.wrappers import TimeLimit
 
 from gae.engine.envirements.base_envirements import BaseEnvironment
 
@@ -9,6 +10,7 @@ class HalfCheetah(BaseEnvironment):
         self.config = config
         self.logger = logger
         self.env = gym.make("HalfCheetah-v5", reset_noise_scale=0.1)
+        self.env = TimeLimit(self.env, max_episode_steps=self.config.episode_steps)
 
     def record_video(self, video_folder):
         env = gym.make(self.env.spec, render_mode="rgb_array")
