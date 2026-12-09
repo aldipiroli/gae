@@ -58,7 +58,9 @@ class TrainPolicy(TrainerBase):
             done = False
             while not done:
                 output = self.policy(self.prepare_state(state))
-                action = self.policy.sample_action(output[:, 0], output[:, 1])
+                action = self.policy.sample_action(
+                    output[:, : self.cfg.environments.action_size], output[:, self.cfg.environments.action_size :]
+                )
                 next_state, reward, done = self.env.step(self.prepare_action(action))
                 trajectory = self.store_trajectory(trajectory, state, next_state, output, action, reward)
                 state = next_state

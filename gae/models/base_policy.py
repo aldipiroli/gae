@@ -17,17 +17,17 @@ class BasePolicy(BaseModel):
             nn.Linear(1024, 512),
             nn.BatchNorm1d(512),
             nn.ReLU(),
-            nn.Linear(512, cfg.action_size),
+            nn.Linear(512, cfg.action_size * 2),
         )
 
     def forward(self, x):
         b = x.shape[0]
         actions = self.model(x)
-        actions = actions.reshape(b, self.cfg.action_size)
+        actions = actions.reshape(b, self.cfg.action_size * 2)
         return actions
 
     def sample_action(self, mean, std):
-        return torch.distributions.Normal(mean, torch.exp(std)).sample((self.cfg.action_size,))
+        return torch.distributions.Normal(mean, torch.exp(std)).sample()
 
     def evaluate_prob(self, mean, std, action):
         dist = torch.distributions.Normal(mean, torch.exp(std))
