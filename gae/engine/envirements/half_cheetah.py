@@ -13,7 +13,7 @@ class HalfCheetah(BaseEnvironment):
         self.env = TimeLimit(self.env, max_episode_steps=self.config.episode_steps)
 
     def record_video(self, video_folder):
-        env = gym.make(self.env.spec, render_mode="rgb_array")
+        env = gym.make(self.env.spec, render_mode="rgb_array", camera_name="track")
         self.env.close()
         self.env = gym.wrappers.RecordVideo(env, video_folder=str(video_folder), name_prefix="policy")
 
