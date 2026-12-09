@@ -7,4 +7,4 @@ _target_: gae.engine.train.train_policy.TrainPolicy
 epochs: 10000
 N: 1000
 discount: 0.99
-policy_type: "gae_rtg" # gae, gae_rtg
+lamdba: 0.9

@@ -26,14 +26,17 @@ class TrainerBase:
         env = get_class(self.cfg.environments._target_)(self.cfg.environments, self.logger)
         self.set_environment(env)
 
-        # models
-        model = get_class(self.cfg.model._target_)(self.cfg.model, self.logger)
-        self.set_models(model)
+        # policy
+        policy = get_class(self.cfg.policy._target_)(self.cfg.policy, self.logger)
+        self.set_policy(policy)
+
+        # value estimator
+        estimator = get_class(self.cfg.estimator._target_)(self.cfg.estimator, self.logger)
+        self.set_estimator(estimator)
 
         # loss & optim
-        loss = get_class(self.cfg.loss._target_)(self.cfg.loss, self.logger)
-        self.set_optimizer()
-        self.set_loss_function(loss)
+        self.optimizer_policy = self.set_optimizer(self.policy)
+        self.optimizer_estimator = self.set_optimizer(self.estimator)
 
         # metrics
         self.metrics = get_class(self.cfg.metrics._target_)(self.cfg.metrics, self.logger)
@@ -57,31 +60,32 @@ class TrainerBase:
         return ExperimentLogger(self.cfg)
 
     def save_checkpoint(self):
-        self.ckpt_manager.save(self.model, self.optimizer, self.epoch, self.total_iters_train)
+        self.ckpt_manager.save(self.policy, self.optimizer, self.epoch, self.total_iters_train)
 
     def load_latest_checkpoint(self, ckpt_dir):
-        state = self.ckpt_manager.load_latest_ckpt(ckpt_dir, self.model, self.optimizer)
+        state = self.ckpt_manager.load_latest_ckpt(ckpt_dir, self.policy, self.optimizer)
         self.epoch = state["epoch"]
         self.total_iters_train = state["total_iters"]
 
     def load_checkpoint(self, ckpt_path):
-        state = self.ckpt_manager.load_ckpt(ckpt_path, self.model, self.optimizer)
+        state = self.ckpt_manager.load_ckpt(ckpt_path, self.policy, self.optimizer)
         self.epoch = state["epoch"]
         self.total_iters_train = state["total_iters"]
 
-    def set_optimizer(self):
+    def set_optimizer(self, model):
         optimizer = self.cfg.optim.optimizer
         lr = self.cfg.optim.lr
         wd = self.cfg.optim.weight_decay
 
         optimizers = {
-            "AdamW": lambda: torch.optim.AdamW(self.model.parameters(), lr=lr, weight_decay=wd),
-            "Adam": lambda: torch.optim.Adam(self.model.parameters(), lr=lr, weight_decay=0),
-            "SGD": lambda: torch.optim.SGD(self.model.parameters(), lr=lr, weight_decay=0),
+            "AdamW": lambda: torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd),
+            "Adam": lambda: torch.optim.Adam(model.parameters(), lr=lr, weight_decay=0),
+            "SGD": lambda: torch.optim.SGD(model.parameters(), lr=lr, weight_decay=0),
         }
         assert optimizer in optimizers
-        self.optimizer = optimizers[optimizer]()
-        self.logger.info(f"Optimizer: {self.optimizer}")
+        optimizer = optimizers[optimizer]()
+        self.logger.info(f"Optimizer: {optimizer}")
+        return model
 
     def lr_at(self, step):
         optim = self.cfg.optim
@@ -89,13 +93,21 @@ class TrainerBase:
         warmup = min(1.0, step / max(1, optim.warmup_steps))
         return optim.lr * warmup * 0.5 * (1 + math.cos(math.pi * step / total_steps))
 
-    def set_models(self, model):
-        self.model = model
-        self.model = self.model.to(self.device)
-        self.model.compile(mode="default")
+    def set_policy(self, policy):
+        self.policy = policy
+        self.policy = self.policy.to(self.device)
+        self.policy.compile(mode="default")
 
-        self.logger.info("Model:")
-        ml_utils.count_model_params(self.model, self.logger)
+        self.logger.info("Policy:")
+        ml_utils.count_model_params(self.policy, self.logger)
+
+    def set_estimator(self, estimator):
+        self.estimator = estimator
+        self.estimator = self.estimator.to(self.device)
+        self.estimator.compile(mode="default")
+
+        self.logger.info("estimator:")
+        ml_utils.count_model_params(self.estimator, self.logger)
 
     def set_environment(self, env):
         self.env = env
@@ -125,7 +137,7 @@ class TrainerBase:
             for group in self.optimizer.param_groups:
                 group["lr"] = self.lr_at(self.total_iters_train)
             self.scaler.unscale_(self.optimizer)
-            torch.nn.utils.clip_grad_norm_(self.model.parameters(), self.cfg.optim.grad_clip)
+            torch.nn.utils.clip_grad_norm_(self.policy.parameters(), self.cfg.optim.grad_clip)
             self.scaler.step(self.optimizer)
             self.scaler.update()
             self.optimizer.zero_grad()

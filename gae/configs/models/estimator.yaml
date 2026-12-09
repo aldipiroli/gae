@@ -1,0 +1,3 @@
+_target_: gae.models.estimator.Estimator
+state_size: ${environments.state_size}
+reward_size: ${environments.reward_size}

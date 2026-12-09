@@ -1,8 +1,8 @@
 defaults:
   - artifacts: default
   - environments: inverted_pendulum
-  - models@model: base_policy
-  - losses@loss: mse_loss
+  - models@policy: base_policy
+  - models@estimator: estimator
   - metrics: default
   - optim: gae
   - _self_
