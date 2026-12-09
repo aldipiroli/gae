@@ -85,7 +85,7 @@ class TrainerBase:
         assert optimizer in optimizers
         optimizer = optimizers[optimizer]()
         self.logger.info(f"Optimizer: {optimizer}")
-        return model
+        return optimizer
 
     def lr_at(self, step):
         optim = self.cfg.optim
@@ -96,7 +96,7 @@ class TrainerBase:
     def set_policy(self, policy):
         self.policy = policy
         self.policy = self.policy.to(self.device)
-        self.policy.compile(mode="default")
+        # self.policy.compile(mode="default")
 
         self.logger.info("Policy:")
         ml_utils.count_model_params(self.policy, self.logger)
@@ -104,7 +104,7 @@ class TrainerBase:
     def set_estimator(self, estimator):
         self.estimator = estimator
         self.estimator = self.estimator.to(self.device)
-        self.estimator.compile(mode="default")
+        # self.estimator.compile(mode="default")
 
         self.logger.info("estimator:")
         ml_utils.count_model_params(self.estimator, self.logger)

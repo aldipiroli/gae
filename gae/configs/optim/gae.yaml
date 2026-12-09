@@ -8,3 +8,4 @@ epochs: 10000
 N: 1000
 discount: 0.99
 lamdba: 0.9
+normalize_advantage: true

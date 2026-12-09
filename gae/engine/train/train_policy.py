@@ -34,6 +34,10 @@ class TrainPolicy(TrainerBase):
         return action
 
     def store_trajectory(self, trajectory, state, output, action, reward):
+        state = torch.tensor(state).float().to(self.device)
+        output = torch.tensor(output).float().to(self.device)
+        action = torch.tensor(action).float().to(self.device)
+        reward = torch.tensor(reward).float().to(self.device)
         trajectory["state"].append(state)
         trajectory["output"].append(output)
         trajectory["action"].append(action)
@@ -66,13 +70,13 @@ class TrainPolicy(TrainerBase):
         tot_loss = 0
         for trajectory in all_trajectories:
             for t in range(len(trajectory["state"]) - 1):
-                reward = trajectory["reward"][t]
-                st = trajectory["reward"][t]
-                st_p1 = trajectory["reward"][t + 1]
+                reward = trajectory["reward"][t].unsqueeze(0)
+                st = trajectory["state"][t].unsqueeze(0)
+                st_p1 = trajectory["state"][t + 1].unsqueeze(0)
                 y = reward + self.cfg.optim.discount * self.estimator(st_p1)
                 tot_loss += loss_fn(st, y)
         self.exp_logger.write_float(tot_loss, self.epoch, name="estimator/loss")
-        tot_loss.backwards()
+        tot_loss.backward()
         self.optimizer_estimator.step()
 
     def gae(self, all_trajectories):
@@ -83,7 +87,7 @@ class TrainPolicy(TrainerBase):
         for trajectory in all_trajectories:
             advantage = self.compute_advantage(trajectory)
             grad = 0
-            for t in len(trajectory["state"]):
+            for t in range(len(trajectory["state"]) - 1):
                 output = trajectory["output"][t]
                 action = trajectory["action"][t]
                 log_prob = self.policy.evaluate_prob(output[:, 0], output[:, 1], action)
@@ -96,18 +100,20 @@ class TrainPolicy(TrainerBase):
     def compute_advantage(self, trajectory):
         avantage = []
         running_advantage = 0
-        delta = self.cfg.optim.delta
+        lamdba = self.cfg.optim.lamdba
         gamma = self.cfg.optim.discount
-        for t in len(trajectory["state"]):
+        for t in range(len(trajectory["state"]) - 1):
             reward = trajectory["reward"][t]
-            st = trajectory["reward"][t]
-            st_p1 = trajectory["reward"][t + 1]
+            st = trajectory["state"][t].unsqueeze(0)
+            st_p1 = trajectory["state"][t + 1].unsqueeze(0)
             running_advantage = (reward + gamma * self.estimator(st_p1) - self.estimator(st)) + (
-                delta * gamma
+                lamdba * gamma
             ) * running_advantage
             avantage.append(running_advantage)
 
+        avantage = torch.tensor(avantage)
         if self.cfg.optim.normalize_advantage:
+            # Note: this should be across N trajectories
             mean = torch.mean(avantage)
             std = torch.std(avantage)
             avantage = (avantage - mean) / (std + 1e-6)

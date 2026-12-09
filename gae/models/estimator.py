@@ -8,7 +8,6 @@ class Estimator(BaseModel):
         super().__init__(cfg, logger)
         self.model = nn.Sequential(
             nn.Linear(cfg.state_size, 512),
-            nn.BatchNorm1d(512),
             nn.ReLU(),
             nn.Linear(512, 256),
             nn.ReLU(),
