@@ -71,6 +71,7 @@ class TrainPolicy(TrainerBase):
         self.gae(all_trajectories)
 
     def fit_value_estimator(self, all_trajectories):
+        self.optimizer_estimator.zero_grad()
         loss_fn = torch.nn.MSELoss()
         tot_loss = 0
         for trajectory in all_trajectories:
@@ -79,7 +80,7 @@ class TrainPolicy(TrainerBase):
                 st = trajectory["state"][t].unsqueeze(0)
                 st_p1 = trajectory["next_state"][t].unsqueeze(0)
                 y = reward + self.cfg.optim.discount * self.estimator(st_p1)
-                tot_loss += loss_fn(st, y)
+                tot_loss += loss_fn(self.estimator(st), y)
         self.exp_logger.write_float(tot_loss, self.epoch, name="estimator/loss")
         tot_loss.backward()
         self.optimizer_estimator.step()
@@ -95,7 +96,7 @@ class TrainPolicy(TrainerBase):
             for t in range(len(trajectory["state"])):
                 output = trajectory["output"][t]
                 action = trajectory["action"][t]
-                log_prob = self.policy.evaluate_prob(output[:, 0], output[:, 1], action)
+                log_prob = self.policy.evaluate_prob(output[:, 0], output[:, 1], action).sum()
                 grad += log_prob * advantage[t]
             tot_grad += grad
         grad_approx = -tot_grad / len(all_trajectories)

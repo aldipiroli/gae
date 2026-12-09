@@ -11,6 +11,7 @@ __pycache__/
 *.faiss
 .aim
 tmp/*
+MUJOCO_LOG.TXT
 
 # C extensions
 *.so
