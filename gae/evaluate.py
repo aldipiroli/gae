@@ -22,7 +22,7 @@ def evaluate(args):
             while not done:
                 output = trainer.policy(trainer.prepare_state(state))
                 action = trainer.policy.sample_action(output[:, 0], output[:, 1])
-                state, _, done = trainer.env.step(trainer.prepare_action(action), only_terminated=True)
+                state, _, done = trainer.env.step(trainer.prepare_action(action), only_terminated=False)
     finally:
         trainer.env.close()
         trainer.exp_logger.close()
