@@ -16,7 +16,5 @@ class Estimator(BaseModel):
         )
 
     def forward(self, x):
-        b = x.shape[0]
         reward = self.model(x)
-        reward = reward.reshape(b, 1)
         return reward
