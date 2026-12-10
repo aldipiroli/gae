@@ -52,15 +52,14 @@ class TrainPolicy(TrainerBase):
     def run_policy(self):
         self.policy.eval()
         all_trajectories = []
+        action_size = self.cfg.environments.action_size
         for _ in tqdm(range(self.cfg.optim.N), desc="Rollouts", unit="episode", leave=False):
             trajectory = {"state": [], "next_state": [], "output": [], "action": [], "reward": []}
             state = self.env.reset()
             done = False
             while not done:
                 output = self.policy(self.prepare_state(state))
-                action = self.policy.sample_action(
-                    output[:, : self.cfg.environments.action_size], output[:, self.cfg.environments.action_size :]
-                )
+                action = self.policy.sample_action(output[:, :action_size], output[:, action_size:])
                 next_state, reward, done = self.env.step(self.prepare_action(action))
                 trajectory = self.store_trajectory(trajectory, state, next_state, output, action, reward)
                 state = next_state
@@ -92,13 +91,16 @@ class TrainPolicy(TrainerBase):
         self.policy.eval()
         self.optimizer_policy.zero_grad()
         tot_grad = 0
+        action_size = self.cfg.environments.action_size
         for trajectory in all_trajectories:
             advantage = self.compute_advantage(trajectory)
             grad = 0
             for t in range(len(trajectory["state"])):
                 output = trajectory["output"][t]
                 action = trajectory["action"][t]
-                log_prob = self.policy.evaluate_prob(output[:, 0], output[:, 1], action).sum()
+                log_prob = self.policy.evaluate_prob(
+                    output[:, : self.cfg.environments.action_size], output[:, action_size:], action
+                ).sum()
                 grad += log_prob * advantage[t]
             tot_grad += grad
         grad_approx = -tot_grad / len(all_trajectories)
