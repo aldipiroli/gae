@@ -1,4 +1,5 @@
 import gymnasium as gym
+import numpy as np
 from gymnasium.wrappers import TimeLimit
 
 from gae.engine.envirements.base_envirements import BaseEnvironment
@@ -22,6 +23,8 @@ class HalfCheetah(BaseEnvironment):
         return state
 
     def step(self, action, only_terminated=False):
+        bounds = self.env.action_space
+        action = np.clip(action, bounds.low, bounds.high)
         next_state, reward, terminated, truncated, info = self.env.step(action)
         done = terminated if only_terminated else terminated or truncated
         return next_state, reward, done

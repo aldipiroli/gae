@@ -1,4 +1,6 @@
 import argparse
+import os
+import sys
 
 import torch
 from hydra.utils import get_class
@@ -7,10 +9,12 @@ import gae.utils.misc as misc_utils
 
 
 def evaluate(args):
+    if sys.platform == "linux" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        os.environ.setdefault("MUJOCO_GL", "egl")
+
     cfg, logger = misc_utils.run_initial_setup(args, prefix="eval", set_seed=False)
     trainer = get_class(cfg.optim._target_)(cfg, logger)
     trainer.initialize()
-    action_size = cfg.environments.action_size
     if args.ckpt is not None:
         trainer.load_checkpoint(args.ckpt)
 
@@ -22,7 +26,7 @@ def evaluate(args):
             done = False
             while not done:
                 output = trainer.policy(trainer.prepare_state(state))
-                action = trainer.policy.sample_action(output[:, :action_size], output[:, action_size:])
+                action = trainer.policy.sample_action(output)
                 state, _, done = trainer.env.step(trainer.prepare_action(action), only_terminated=False)
     finally:
         trainer.env.close()
