@@ -1,4 +1,5 @@
 import gymnasium as gym
+import numpy as np
 
 from gae.engine.envirements.base_envirements import BaseEnvironment
 
@@ -20,6 +21,7 @@ class InvertedPendulum(BaseEnvironment):
         return state
 
     def step(self, action, only_terminated=False):
+        action = np.tanh(action)
         next_state, reward, terminated, truncated, info = self.env.step(action)
         done = terminated if only_terminated else terminated or truncated
         return next_state, reward, done

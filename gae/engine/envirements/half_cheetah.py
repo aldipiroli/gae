@@ -23,8 +23,7 @@ class HalfCheetah(BaseEnvironment):
         return state
 
     def step(self, action, only_terminated=False):
-        bounds = self.env.action_space
-        action = np.clip(action, bounds.low, bounds.high)
+        action = np.tanh(action)
         next_state, reward, terminated, truncated, info = self.env.step(action)
         done = terminated if only_terminated else terminated or truncated
         return next_state, reward, done

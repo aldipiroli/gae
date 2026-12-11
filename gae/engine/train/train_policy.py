@@ -125,11 +125,11 @@ class TrainPolicy(TrainerBase):
             avantage = torch.tensor(avantage)
             all_advantages.append(avantage)
 
-        all_advantages = torch.stack(all_advantages, 0)
         if self.cfg.optim.normalize_advantage:
-            mean = torch.mean(all_advantages.reshape(-1))
-            std = torch.std(all_advantages.reshape(-1))
-            all_advantages = (all_advantages - mean) / (std + 1e-6)
+            batch = torch.cat(all_advantages)
+            mean = torch.mean(batch)
+            std = torch.std(batch)
+            all_advantages = [(advantage - mean) / (std + 1e-6) for advantage in all_advantages]
         return all_advantages
 
     def improve_policy(self):

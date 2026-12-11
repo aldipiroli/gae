@@ -4,10 +4,10 @@ import numpy as np
 from gae.engine.envirements.base_envirements import BaseEnvironment
 
 
-class InvertedDoublePendulum(BaseEnvironment):
+class Reacher(BaseEnvironment):
     def __init__(self, config, logger):
         super().__init__(config, logger)
-        self.env = gym.make("InvertedDoublePendulum-v5")
+        self.env = gym.make("Reacher-v5")
 
     def record_video(self, video_folder):
         env = gym.make(self.env.spec, render_mode="rgb_array")
@@ -19,8 +19,7 @@ class InvertedDoublePendulum(BaseEnvironment):
         return state
 
     def step(self, action, only_terminated=False):
-        bounds = self.env.action_space
-        action = np.clip(action, bounds.low, bounds.high)
+        action = np.tanh(action)
         next_state, reward, terminated, truncated, _ = self.env.step(action)
         done = terminated if only_terminated else terminated or truncated
         return next_state, reward, done
