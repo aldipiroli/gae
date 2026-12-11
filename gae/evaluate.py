@@ -35,8 +35,6 @@ def evaluate(args):
         trainer.exp_logger.close()
 
     logger.info(f"Total episode reward {total_reward:.4f}")
-    video_path = cfg.artifacts.folders.img / f"policy-reward {total_reward:.4f}.mp4"
-    logger.info(f"Saved video to {video_path}")
 
 
 if __name__ == "__main__":
