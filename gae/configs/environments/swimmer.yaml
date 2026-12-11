@@ -1,7 +1,0 @@
-_target_: gae.engine.envirements.swimmer.Swimmer
-state_size: 8
-action_size: 2
-action_repeat: 10
-reward_size: 1
-state_scale: 5
-random_seed: ${optim.random_seed}
