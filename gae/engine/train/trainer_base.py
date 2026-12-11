@@ -35,8 +35,8 @@ class TrainerBase:
         self.set_estimator(estimator)
 
         # loss & optim
-        self.optimizer_policy = self.set_optimizer(self.policy)
-        self.optimizer_estimator = self.set_optimizer(self.estimator)
+        self.optimizer_policy = self.set_optimizer(self.policy, self.cfg.optim.policy_lr)
+        self.optimizer_estimator = self.set_optimizer(self.estimator, self.cfg.optim.estimator_lr)
 
         # metrics
         self.metrics = get_class(self.cfg.metrics._target_)(self.cfg.metrics, self.logger)
@@ -60,22 +60,43 @@ class TrainerBase:
         return ExperimentLogger(self.cfg)
 
     def save_checkpoint(self):
-        self.ckpt_manager.save(self.policy, self.optimizer_policy, self.epoch, self.total_iters_train)
+        self.ckpt_manager.save(
+            self.policy,
+            self.optimizer_policy,
+            self.epoch,
+            self.total_iters_train,
+            estimator=self.estimator,
+            optimizer_estimator=self.optimizer_estimator,
+        )
 
     def load_latest_checkpoint(self, ckpt_dir):
-        state = self.ckpt_manager.load_latest_ckpt(ckpt_dir, self.policy, self.optimizer_policy)
-        self.epoch = state["epoch"]
-        self.total_iters_train = state["total_iters"]
+        state = self.ckpt_manager.load_latest_ckpt(
+            ckpt_dir,
+            self.policy,
+            self.optimizer_policy,
+            estimator=self.estimator,
+            optimizer_estimator=self.optimizer_estimator,
+        )
+        self.restore_training_state(state)
 
     def load_checkpoint(self, ckpt_path):
-        state = self.ckpt_manager.load_ckpt(ckpt_path, self.policy, self.optimizer_policy)
+        state = self.ckpt_manager.load_ckpt(
+            ckpt_path,
+            self.policy,
+            self.optimizer_policy,
+            estimator=self.estimator,
+            optimizer_estimator=self.optimizer_estimator,
+        )
+        self.restore_training_state(state)
+
+    def restore_training_state(self, state):
         self.epoch = state["epoch"]
         self.total_iters_train = state["total_iters"]
 
-    def set_optimizer(self, model):
-        optimizer = self.cfg.optim.optimizer
-        lr = self.cfg.optim.lr
-        wd = self.cfg.optim.weight_decay
+    def set_optimizer(self, model, lr):
+        optim = self.cfg.optim
+        optimizer = optim.optimizer
+        wd = optim.weight_decay
 
         optimizers = {
             "AdamW": lambda: torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=wd),
@@ -91,7 +112,7 @@ class TrainerBase:
         optim = self.cfg.optim
         total_steps = optim.epochs * len(self.train_loader)
         warmup = min(1.0, step / max(1, optim.warmup_steps))
-        return optim.lr * warmup * 0.5 * (1 + math.cos(math.pi * step / total_steps))
+        return optim.policy_lr * warmup * 0.5 * (1 + math.cos(math.pi * step / total_steps))
 
     def set_policy(self, policy):
         self.policy = policy

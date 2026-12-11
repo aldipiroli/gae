@@ -14,7 +14,7 @@ class CheckpointManager:
         self.best_metric_value = None
         self.best_ckpt = False
 
-    def save(self, model, optimizer, epoch, total_iters):
+    def save(self, model, optimizer, epoch, total_iters, estimator, optimizer_estimator):
         if (epoch + 1) % self.cfg.optim.save_ckpt_every != 0:
             return
 
@@ -23,6 +23,8 @@ class CheckpointManager:
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
+            "estimator_state_dict": estimator.state_dict(),
+            "optimizer_estimator_state_dict": optimizer_estimator.state_dict(),
             "total_iters": total_iters,
         }
 
@@ -43,28 +45,24 @@ class CheckpointManager:
             )
 
     def latest(self, ckpt_dir):
-        if not ckpt_dir.exists():
-            return None
         ckpts = ckpt_dir.glob("ckpt_*.pt")
-        return max(ckpts, key=lambda p: int(p.stem.split("_")[1]), default=None)
+        return max(ckpts, key=lambda p: int(p.stem.split("_")[1]), default=ckpt_dir / "last.pt")
 
-    def load(self, path, model, optimizer=None):
+    def load(self, path, model, optimizer, estimator, optimizer_estimator):
         self.logger.info(f"Loading checkpoint: {path}")
         ckpt = torch.load(path, map_location="cpu", weights_only=False)
         model.load_state_dict(ckpt["model_state_dict"])
-        if optimizer is not None:
-            optimizer.load_state_dict(ckpt["optimizer_state_dict"])
-        return {"epoch": ckpt.get("epoch", 0), "total_iters": ckpt.get("total_iters", 0)}
+        optimizer.load_state_dict(ckpt["optimizer_state_dict"])
+        estimator.load_state_dict(ckpt["estimator_state_dict"])
+        optimizer_estimator.load_state_dict(ckpt["optimizer_estimator_state_dict"])
+        return {"epoch": ckpt["epoch"], "total_iters": ckpt["total_iters"]}
 
-    def load_latest_ckpt(self, ckpt_dir, model, optimizer=None):
+    def load_latest_ckpt(self, ckpt_dir, model, optimizer, estimator, optimizer_estimator):
         path = self.latest(ckpt_dir)
-        if path is None:
-            self.logger.info("No checkpoints found.")
-            return None
-        return self.load(path, model, optimizer)
+        return self.load(path, model, optimizer, estimator=estimator, optimizer_estimator=optimizer_estimator)
 
-    def load_ckpt(self, ckpt_path, model, optimizer=None):
-        return self.load(ckpt_path, model, optimizer)
+    def load_ckpt(self, ckpt_path, model, optimizer, estimator, optimizer_estimator):
+        return self.load(ckpt_path, model, optimizer, estimator=estimator, optimizer_estimator=optimizer_estimator)
 
     def is_best_ckpt(self, curr_metric_value):
         best = self.best_metric_value

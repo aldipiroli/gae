@@ -5,8 +5,9 @@ defaults:
 _target_: gae.engine.train.train_policy.TrainPolicy
 
 epochs: 10000
-lr: 0.0001
-N: 1000
+policy_lr: 0.00003
+estimator_lr: 0.0001
+N: 20
 discount: 0.99
 lamdba: 0.95
 normalize_advantage: true

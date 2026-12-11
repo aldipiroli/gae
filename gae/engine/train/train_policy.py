@@ -140,7 +140,8 @@ class TrainPolicy(TrainerBase):
 
         self.metrics.reset()
         self.metrics.update(episode_rewards)
-        results = self.metrics.compute()
+
+        reward_stats = self.metrics.compute()
+        self.ckpt_manager.is_best_ckpt(reward_stats[self.metrics.main_metric])
         self.metrics.print_metrics()
-        self.ckpt_manager.is_best_ckpt(results[self.metrics.main_metric])
-        self.exp_logger.write_float(episode_rewards.mean().item(), self.epoch, name="avg_reward")
+        self.exp_logger.write_dict(reward_stats, self.epoch)
