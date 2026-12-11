@@ -8,7 +8,7 @@ dependencies = [
     "zarr>=2.16,<3",
     "opencv-python",
     "hydra-core",
-    "aim>=3.29.1",
+    "tensorboard",
     "pystac-client>=0.9.0",
     "tqdm",
     "torchmetrics>=1.9.0",

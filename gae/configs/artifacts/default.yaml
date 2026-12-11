@@ -2,5 +2,5 @@ root_dir: runs
 folders:
   img: img
   log: log
-  aim_log: aim_log
+  tb_log: tb_log
   ckpts: ckpts
