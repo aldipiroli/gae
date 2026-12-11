@@ -18,6 +18,7 @@ def evaluate(args):
     if args.ckpt is not None:
         trainer.load_checkpoint(args.ckpt)
 
+    total_reward = 0.0
     try:
         trainer.env.record_video(cfg.artifacts.folders.img)
         trainer.policy.eval()
@@ -27,12 +28,15 @@ def evaluate(args):
             while not done:
                 output = trainer.policy(trainer.prepare_state(state))
                 action = trainer.policy.sample_action(output)
-                state, _, done = trainer.env.step(trainer.prepare_action(action), only_terminated=False)
+                state, reward, done = trainer.env.step(trainer.prepare_action(action), only_terminated=False)
+                total_reward += reward
     finally:
         trainer.env.close()
         trainer.exp_logger.close()
 
-    logger.info(f"Saved video to {cfg.artifacts.folders.img / 'policy-episode-0.mp4'}")
+    logger.info(f"Total episode reward {total_reward:.4f}")
+    video_path = cfg.artifacts.folders.img / f"policy-reward {total_reward:.4f}.mp4"
+    logger.info(f"Saved video to {video_path}")
 
 
 if __name__ == "__main__":

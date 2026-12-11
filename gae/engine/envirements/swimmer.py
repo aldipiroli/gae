@@ -4,10 +4,10 @@ import numpy as np
 from gae.engine.envirements.base_envirements import BaseEnvironment
 
 
-class Reacher(BaseEnvironment):
+class Swimmer(BaseEnvironment):
     def __init__(self, config, logger):
         super().__init__(config, logger)
-        self.env = gym.make("Reacher-v5")
+        self.env = gym.make("Swimmer-v5")
 
     def record_video(self, video_folder):
         env = gym.make(self.env.spec, render_mode="rgb_array")

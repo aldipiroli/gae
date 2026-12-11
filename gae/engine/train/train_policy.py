@@ -71,9 +71,9 @@ class TrainPolicy(TrainerBase):
         self.gae(all_trajectories)
 
     def fit_value_estimator(self, all_trajectories):
-        self.optimizer_estimator.zero_grad()
         loss_fn = torch.nn.MSELoss()
         tot_loss = 0
+        tot_steps = 0
         for trajectory in all_trajectories:
             for t in range(len(trajectory["state"])):
                 reward = trajectory["reward"][t].unsqueeze(0)
@@ -82,9 +82,19 @@ class TrainPolicy(TrainerBase):
                 with torch.no_grad():
                     y = reward + self.cfg.optim.discount * self.estimator(st_p1)
                 tot_loss += loss_fn(self.estimator(st), y)
-        self.exp_logger.write_float(tot_loss, self.epoch, name="estimator/loss")
+                tot_steps += 1
+                if tot_steps % self.cfg.optim.estimator_update_freq == 0:
+                    tot_loss = self.optimize_estimator(tot_loss)
+        if tot_steps % self.cfg.optim.estimator_update_freq != 0:
+            self.optimize_estimator(tot_loss)
+
+    def optimize_estimator(self, tot_loss):
+        self.optimizer_estimator.zero_grad()
         tot_loss.backward()
         self.optimizer_estimator.step()
+        self.exp_logger.write_float(tot_loss, self.epoch, name="estimator/loss")
+        tot_loss = 0
+        return tot_loss
 
     def gae(self, all_trajectories):
         # Generalized Advantage Estimator

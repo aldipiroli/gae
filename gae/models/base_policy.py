@@ -8,21 +8,16 @@ class BasePolicy(BaseModel):
     def __init__(self, cfg, logger):
         super().__init__(cfg, logger)
         self.model = nn.Sequential(
-            nn.Linear(cfg.state_size, 2048),
-            nn.BatchNorm1d(2048),
-            nn.ReLU(),
-            nn.Linear(2048, 1024),
-            nn.BatchNorm1d(1024),
-            nn.ReLU(),
-            nn.Linear(1024, 512),
-            nn.BatchNorm1d(512),
-            nn.ReLU(),
-            nn.Linear(512, 2 * cfg.action_size),
+            nn.Linear(cfg.state_size, 64),
+            nn.Tanh(),
+            nn.Linear(64, 64),
+            nn.Tanh(),
+            nn.Linear(64, 2 * cfg.action_size),
         )
 
     def forward(self, x):
         output = self.model(x)
-        mean = output[..., : self.cfg.action_size]
+        mean = output[..., : self.cfg.action_size].tanh()
         std = output[..., self.cfg.action_size :].sigmoid()
         std = self.cfg.std_min + (self.cfg.std_max - self.cfg.std_min) * std
         return mean, std

@@ -1,6 +1,6 @@
 defaults:
   - artifacts: default
-  - environments: reacher
+  - environments: swimmer
   - models@policy: base_policy
   - models@estimator: estimator
   - metrics: best_reward
