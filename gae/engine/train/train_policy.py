@@ -144,4 +144,5 @@ class TrainPolicy(TrainerBase):
         reward_stats = self.metrics.compute()
         self.ckpt_manager.is_best_ckpt(reward_stats[self.metrics.main_metric])
         self.metrics.print_metrics()
-        self.exp_logger.write_dict(reward_stats, self.epoch)
+        self.exp_logger.write_dict(reward_stats, self.epoch, prefix="reward_stats")
+        self.exp_logger.write_float(int(self.ckpt_manager.best_ckpt), self.epoch, name="reward_stats/is_best")
