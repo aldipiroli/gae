@@ -1,6 +1,6 @@
-# Vanilla Policy Gradients
+# Generalized Advantage Estimation
 
-From scratch implementation of "[High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438)" 2015.
+From scratch implementation of Generalized Advantage Estimation based on [High-Dimensional Continuous Control Using Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438).
 
 ### Clone and install dependencies
 
