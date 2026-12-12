@@ -67,10 +67,10 @@ class TrainPolicy(TrainerBase):
         return all_trajectories
 
     def fit_estimate(self, all_trajectories):
-        self.fit_value_estimator(all_trajectories)
+        self.fit_critic(all_trajectories)
         self.gae(all_trajectories)
 
-    def fit_value_estimator(self, all_trajectories):
+    def fit_critic(self, all_trajectories):
         loss_fn = torch.nn.MSELoss()
         tot_loss = 0
         tot_steps = 0
@@ -80,24 +80,24 @@ class TrainPolicy(TrainerBase):
                 st = trajectory["state"][t].unsqueeze(0)
                 st_p1 = trajectory["next_state"][t].unsqueeze(0)
                 with torch.no_grad():
-                    y = reward + self.cfg.optim.discount * self.estimator(st_p1)
-                tot_loss += loss_fn(self.estimator(st), y)
+                    y = reward + self.cfg.optim.discount * self.critic(st_p1)
+                tot_loss += loss_fn(self.critic(st), y)
                 tot_steps += 1
-                if tot_steps % self.cfg.optim.estimator_update_freq == 0:
-                    tot_loss = self.optimize_estimator(tot_loss)
-        if tot_steps % self.cfg.optim.estimator_update_freq != 0:
-            self.optimize_estimator(tot_loss)
+                if tot_steps % self.cfg.optim.critic_update_freq == 0:
+                    tot_loss = self.optimize_critic(tot_loss)
+        if tot_steps % self.cfg.optim.critic_update_freq != 0:
+            self.optimize_critic(tot_loss)
 
-    def optimize_estimator(self, tot_loss):
-        self.optimizer_estimator.zero_grad()
+    def optimize_critic(self, tot_loss):
+        self.optimizer_critic.zero_grad()
         tot_loss.backward()
-        self.optimizer_estimator.step()
-        self.exp_logger.write_float(tot_loss, self.epoch, name="estimator/loss")
+        self.optimizer_critic.step()
+        self.exp_logger.write_float(tot_loss, self.epoch, name="critic/loss")
         tot_loss = 0
         return tot_loss
 
     def gae(self, all_trajectories):
-        # Generalized Advantage Estimator
+        # Generalized Advantage Estimation
         self.policy.eval()
         self.optimizer_policy.zero_grad()
         tot_grad = 0
@@ -126,7 +126,7 @@ class TrainPolicy(TrainerBase):
                 reward = trajectory["reward"][t]
                 st = trajectory["state"][t].unsqueeze(0)
                 st_p1 = trajectory["next_state"][t].unsqueeze(0)
-                running_advantage = (reward + gamma * self.estimator(st_p1) - self.estimator(st)) + (
+                running_advantage = (reward + gamma * self.critic(st_p1) - self.critic(st)) + (
                     lamdba * gamma
                 ) * running_advantage
                 avantage.append(running_advantage)

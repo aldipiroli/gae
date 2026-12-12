@@ -2,7 +2,7 @@ defaults:
   - artifacts: default
   - environments: half_cheetah
   - models@policy: base_policy
-  - models@estimator: estimator
+  - models@critic: critic
   - metrics: best_reward
   - optim: gae
   - _self_

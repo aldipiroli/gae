@@ -3,7 +3,7 @@ import torch.nn as nn
 from gae.models.base_model import BaseModel
 
 
-class Estimator(BaseModel):
+class Critic(BaseModel):
     def __init__(self, cfg, logger):
         super().__init__(cfg, logger)
         self.model = nn.Sequential(

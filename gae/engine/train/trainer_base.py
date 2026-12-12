@@ -30,13 +30,13 @@ class TrainerBase:
         policy = get_class(self.cfg.policy._target_)(self.cfg.policy, self.logger)
         self.set_policy(policy)
 
-        # value estimator
-        estimator = get_class(self.cfg.estimator._target_)(self.cfg.estimator, self.logger)
-        self.set_estimator(estimator)
+        # critic
+        critic = get_class(self.cfg.critic._target_)(self.cfg.critic, self.logger)
+        self.set_critic(critic)
 
         # loss & optim
         self.optimizer_policy = self.set_optimizer(self.policy, self.cfg.optim.policy_lr)
-        self.optimizer_estimator = self.set_optimizer(self.estimator, self.cfg.optim.estimator_lr)
+        self.optimizer_critic = self.set_optimizer(self.critic, self.cfg.optim.critic_lr)
 
         # metrics
         self.metrics = get_class(self.cfg.metrics._target_)(self.cfg.metrics, self.logger)
@@ -65,8 +65,8 @@ class TrainerBase:
             self.optimizer_policy,
             self.epoch,
             self.total_iters_train,
-            estimator=self.estimator,
-            optimizer_estimator=self.optimizer_estimator,
+            critic=self.critic,
+            optimizer_critic=self.optimizer_critic,
         )
 
     def load_latest_checkpoint(self, ckpt_dir):
@@ -74,8 +74,8 @@ class TrainerBase:
             ckpt_dir,
             self.policy,
             self.optimizer_policy,
-            estimator=self.estimator,
-            optimizer_estimator=self.optimizer_estimator,
+            critic=self.critic,
+            optimizer_critic=self.optimizer_critic,
         )
         self.restore_training_state(state)
 
@@ -84,8 +84,8 @@ class TrainerBase:
             ckpt_path,
             self.policy,
             self.optimizer_policy,
-            estimator=self.estimator,
-            optimizer_estimator=self.optimizer_estimator,
+            critic=self.critic,
+            optimizer_critic=self.optimizer_critic,
         )
         self.restore_training_state(state)
 
@@ -122,13 +122,13 @@ class TrainerBase:
         self.logger.info("Policy:")
         ml_utils.count_model_params(self.policy, self.logger)
 
-    def set_estimator(self, estimator):
-        self.estimator = estimator
-        self.estimator = self.estimator.to(self.device)
-        self.estimator.compile(mode="default")
+    def set_critic(self, critic):
+        self.critic = critic
+        self.critic = self.critic.to(self.device)
+        self.critic.compile(mode="default")
 
-        self.logger.info("estimator:")
-        ml_utils.count_model_params(self.estimator, self.logger)
+        self.logger.info("critic:")
+        ml_utils.count_model_params(self.critic, self.logger)
 
     def set_environment(self, env):
         self.env = env

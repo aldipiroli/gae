@@ -6,9 +6,9 @@ _target_: gae.engine.train.train_policy.TrainPolicy
 
 epochs: 10000
 policy_lr: 0.002
-estimator_lr: 0.001
+critic_lr: 0.001
 N: 12
 discount: 0.995
 lamdba: 0.98
 normalize_advantage: true
-estimator_update_freq: 50
+critic_update_freq: 50

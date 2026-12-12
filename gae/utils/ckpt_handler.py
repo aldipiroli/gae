@@ -14,7 +14,7 @@ class CheckpointManager:
         self.best_metric_value = None
         self.best_ckpt = False
 
-    def save(self, model, optimizer, epoch, total_iters, estimator, optimizer_estimator):
+    def save(self, model, optimizer, epoch, total_iters, critic, optimizer_critic):
         if (epoch + 1) % self.cfg.optim.save_ckpt_every != 0:
             return
 
@@ -23,8 +23,8 @@ class CheckpointManager:
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
-            "estimator_state_dict": estimator.state_dict(),
-            "optimizer_estimator_state_dict": optimizer_estimator.state_dict(),
+            "critic_state_dict": critic.state_dict(),
+            "optimizer_critic_state_dict": optimizer_critic.state_dict(),
             "total_iters": total_iters,
         }
 
@@ -48,21 +48,25 @@ class CheckpointManager:
         ckpts = ckpt_dir.glob("ckpt_*.pt")
         return max(ckpts, key=lambda p: int(p.stem.split("_")[1]), default=ckpt_dir / "last.pt")
 
-    def load(self, path, model, optimizer, estimator, optimizer_estimator):
+    def load(self, path, model, optimizer, critic, optimizer_critic):
         self.logger.info(f"Loading checkpoint: {path}")
         ckpt = torch.load(path, map_location="cpu", weights_only=False)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
-        estimator.load_state_dict(ckpt["estimator_state_dict"])
-        optimizer_estimator.load_state_dict(ckpt["optimizer_estimator_state_dict"])
+        # Checkpoints saved before the rename use the old keys.
+        if "critic_state_dict" not in ckpt:
+            ckpt["critic_state_dict"] = ckpt["estimator_state_dict"]
+            ckpt["optimizer_critic_state_dict"] = ckpt["optimizer_estimator_state_dict"]
+        critic.load_state_dict(ckpt["critic_state_dict"])
+        optimizer_critic.load_state_dict(ckpt["optimizer_critic_state_dict"])
         return {"epoch": ckpt["epoch"], "total_iters": ckpt["total_iters"]}
 
-    def load_latest_ckpt(self, ckpt_dir, model, optimizer, estimator, optimizer_estimator):
+    def load_latest_ckpt(self, ckpt_dir, model, optimizer, critic, optimizer_critic):
         path = self.latest(ckpt_dir)
-        return self.load(path, model, optimizer, estimator=estimator, optimizer_estimator=optimizer_estimator)
+        return self.load(path, model, optimizer, critic=critic, optimizer_critic=optimizer_critic)
 
-    def load_ckpt(self, ckpt_path, model, optimizer, estimator, optimizer_estimator):
-        return self.load(ckpt_path, model, optimizer, estimator=estimator, optimizer_estimator=optimizer_estimator)
+    def load_ckpt(self, ckpt_path, model, optimizer, critic, optimizer_critic):
+        return self.load(ckpt_path, model, optimizer, critic=critic, optimizer_critic=optimizer_critic)
 
     def is_best_ckpt(self, curr_metric_value):
         best = self.best_metric_value
