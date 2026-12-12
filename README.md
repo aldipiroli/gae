@@ -24,4 +24,3 @@ uv run gae/evaluate.py gae/configs/gae.yaml --ckpt path/to/ckpt
 ### Qualitative Results
 
 https://github.com/user-attachments/assets/a330d463-5325-4f1f-b971-e83155f3aaf4
-
