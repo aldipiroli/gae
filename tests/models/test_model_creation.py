@@ -7,4 +7,4 @@ from gae.utils.misc import load_config
 
 def test_model_loading():
     cfg = load_config(config_file="gae/configs/gae.yaml")
-    get_class(cfg.model._target_)(cfg.model, MagicMock())
+    get_class(cfg.policy._target_)(cfg.policy, MagicMock())
